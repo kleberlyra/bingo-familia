@@ -35,11 +35,14 @@ input,select{border-radius:10px;border:2px solid #8c6fd0;background:#fff;color:v
 .opcao{display:block;width:100%;font-size:1.5rem;padding:28px 16px;margin:14px 0}
 .bolinhas{text-align:center;font-size:2rem;letter-spacing:.3em}
 
+.nome-jogo{text-align:center;color:var(--tinta);background:var(--ouro);border-radius:12px;padding:4px 16px;margin:8px auto;width:fit-content;max-width:100%;font-weight:900;font-size:clamp(1.3rem,4vh,2.2rem);text-transform:uppercase;letter-spacing:.06em}
+.topo .nome-jogo{margin:0}
+
 /* entrada do código */
 #campo-codigo{font-size:2rem;text-align:center;text-transform:uppercase;letter-spacing:.2em;width:100%;font-weight:800}
 
 /* cartela */
-.cartela{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:min(100%,520px,calc(100vh - 250px));min-width:min(100%,280px);margin:8px auto;container-type:inline-size}
+.cartela{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:min(100%,520px,calc(100vh - 310px));min-width:min(100%,280px);margin:8px auto;container-type:inline-size}
 .cartela .cab{text-align:center;font-weight:900;font-size:clamp(1.5rem,11cqw,3.2rem);color:var(--ouro)}
 .cartela .casa{aspect-ratio:1;border-radius:12px;background:#fff;color:var(--tinta);font-weight:900;font-size:clamp(1.3rem,9cqw,2.8rem);display:flex;align-items:center;justify-content:center;padding:0;min-height:0}
 .cartela .casa.marcada{background:var(--rosa);color:#fff;box-shadow:inset 0 0 0 5px #fff}
@@ -63,7 +66,7 @@ td.codigo{font:900 1.3rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.
 .topo button,.topo select{padding:6px 12px;min-height:40px}
 #contador{font-size:clamp(1.2rem,3.4vh,2.2rem);font-weight:900;color:var(--ouro)}
 .palco{flex:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2vh 5vw}
-#bola{--d:min(40vh,70vw);width:var(--d);height:var(--d);border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+#bola{--d:min(34vh,70vw);width:var(--d);height:var(--d);border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
   background:radial-gradient(circle at 35% 28%,#fff 0 8%,var(--cor,#ffd23f) 45%,#00000066 115%),var(--cor,#ffd23f);box-shadow:0 1.5vh 4vh #0008}
 #bola>div{width:68%;height:68%;border-radius:50%;background:#fff;color:var(--tinta);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;line-height:1}
 #bola-letra{font-size:calc(var(--d)*.16)}
@@ -75,13 +78,14 @@ td.codigo{font:900 1.3rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.
 .mini{width:min(9vh,15vw);height:min(9vh,15vw);border-radius:50%;background:var(--cor);color:var(--tinta);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;line-height:1;font-size:min(3.6vh,6vw)}
 .mini small{font-size:.55em}
 #painel{display:grid;grid-template-columns:repeat(16,1fr);gap:clamp(2px,.45vw,8px)}
-#painel span{display:flex;align-items:center;justify-content:center;border-radius:8px;background:#3a2270;color:#b9a6ea;font-weight:800;height:6.6vh;min-height:26px;font-size:clamp(.8rem,min(3.6vh,2.6vw),2.4rem)}
+#painel span{display:flex;align-items:center;justify-content:center;border-radius:8px;background:#3a2270;color:#b9a6ea;font-weight:800;height:6.2vh;min-height:26px;font-size:clamp(.8rem,min(3.6vh,2.6vw),2.4rem)}
 #painel span.letra{background:var(--cor);color:var(--tinta);font-weight:900}
 #painel span.saiu{background:#fff;color:var(--tinta)}
 #painel span.atual{background:var(--ouro);color:var(--tinta);box-shadow:0 0 0 3px var(--rosa)}
 .controles{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
 #btn-sortear{font-size:clamp(1.4rem,4vh,2.4rem);padding:1.4vh 5vw}
 #btn-bingo{font-size:clamp(1.3rem,3.4vh,2rem);background:var(--rosa);padding:1.4vh 3vw}
+#voz{max-width:220px}
 #intervalo{width:140px;padding:0;border:0;background:transparent;accent-color:var(--ouro)}
 @media (orientation:portrait){
   #painel{grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(16,auto);grid-auto-flow:column}
@@ -118,6 +122,8 @@ td.codigo{font:900 1.3rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.
   <button data-ir="">← Início</button>
   <h1>Minha cartela</h1>
   <form id="form-codigo" class="cartao" novalidate>
+    <label for="campo-jogo">Nome do jogo:</label>
+    <p><select id="campo-jogo" style="width:100%;font-size:1.3rem"><option value="">Escolha o jogo</option></select></p>
     <label for="campo-codigo">Digite o código da sua cartela (3 letras e 2 números):</label>
     <input id="campo-codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20">
     <div id="erro-codigo" class="erro" role="alert" hidden></div>
@@ -130,6 +136,7 @@ td.codigo{font:900 1.3rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.
     <button data-ir="">← Início</button>
     <strong id="cartela-codigo" style="color:var(--ouro);font-size:1.3rem;letter-spacing:.15em"></strong>
   </div>
+  <h2 id="cartela-jogo" class="nome-jogo"></h2>
   <div id="cartela-jogador" class="cartela"></div>
   <p class="centro suave">Toque no número para marcar ou desmarcar.</p>
   <p class="centro"><button id="btn-limpar" class="perigo">Limpar marcações</button></p>
@@ -138,6 +145,7 @@ td.codigo{font:900 1.3rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.
 <main id="tela-organizar" class="tela" hidden>
   <button data-ir="">← Início</button>
   <h1>Organizar o bingo</h1>
+  <h2 id="organizar-jogo" class="nome-jogo"></h2>
   <p id="sem-armazenamento" class="aviso" hidden>Este aparelho não está deixando salvar os dados. O jogo funciona, mas não recarregue nem feche a página.</p>
   <p id="aviso-local" class="aviso" hidden>Esta página está aberta direto de um arquivo. Os links só funcionam para outras pessoas depois de publicar o site.</p>
   <form id="form-gerar" class="cartao linha" novalidate>
@@ -152,6 +160,7 @@ td.codigo{font:900 1.3rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.
 
 <main id="tela-sorteio" class="tela" hidden>
   <div class="topo">
+    <strong id="sorteio-jogo" class="nome-jogo"></strong>
     <span id="contador" aria-live="polite"></span>
     <label class="linha">Ganha com
       <select id="modo">
@@ -182,6 +191,7 @@ td.codigo{font:900 1.3rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.
     <button id="btn-sortear" class="principal">Sortear</button>
     <button id="btn-auto">▶ Automático</button>
     <label class="linha"><input id="intervalo" type="range" min="3" max="15" step="1"><span id="intervalo-texto"></span></label>
+    <select id="voz" aria-label="Voz do sorteio" hidden></select>
     <button id="btn-bingo">Bingo!</button>
   </div>
 </main>
@@ -197,6 +207,16 @@ td.codigo{font:900 1.3rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.
 // Código: 3 letras + 2 números, sem 0 O 1 I L. A 3ª letra é a verificadora.
 const CONSOANTES_E_VOGAIS = "ABCDEFGHJKMNPQRSTUVWXYZ"; // 23 letras
 const DIGITOS = "23456789";
+// Jogos: nome e cor de fundo (a mesma no sorteio e na cartela). No máximo 23, e não mude a ordem.
+const JOGOS = [
+  ["Arara", "#0b3d91"], ["Boto", "#8a1c5a"], ["Tucano", "#1f1f23"], ["Onça", "#7a4300"], ["Tambaqui", "#24434d"],
+  ["Pirarucu", "#7f2222"], ["Açaí", "#3d1152"], ["Cupuaçu", "#5a3a1e"], ["Guaraná", "#8f1d12"], ["Jaguatirica", "#6b4e00"],
+  ["Preguiça", "#4a4435"], ["Tracajá", "#2f4a1e"], ["Sumaúma", "#1d5c3f"], ["Seringueira", "#14432a"], ["Buriti", "#8a3a0a"],
+  ["Tucumã", "#6e5200"], ["Pupunha", "#96320f"], ["Andiroba", "#54231f"], ["Copaíba", "#40512b"], ["Peixe-boi", "#36475e"],
+  ["Uirapuru", "#99371f"], ["Gavião-real", "#33303a"], ["Vitória-régia", "#0d5c56"]
+];
+const nomeJogo = j => JOGOS[j][0];
+const chaveJogo = j => nomeJogo(j).normalize("NFD").replace(/[^A-Za-z]/g, "").toUpperCase();
 const LETRAS = "BINGO";
 const CORES = ["#59b8ff", "#ff7aa8", "#ffffff", "#5fe39a", "#ffd23f"];
 
@@ -209,22 +229,23 @@ function aleatorio(n) {
 }
 
 // Soma ponderada módulo 23 (primo): pega 1 caractere errado e 2 trocados de lugar.
-function soma(codigo) {
-  return [...codigo].reduce((s, c, i) => s + (i + 1) * (i < 3 ? CONSOANTES_E_VOGAIS : DIGITOS).indexOf(c), 0) % 23;
+// O jogo entra na soma: o mesmo código nunca vale em dois jogos.
+function soma(codigo, jogo) {
+  return [...codigo].reduce((s, c, i) => s + (i + 1) * (i < 3 ? CONSOANTES_E_VOGAIS : DIGITOS).indexOf(c), 6 * jogo) % 23;
 }
-function novoCodigo() {
+function novoCodigo(jogo) {
   const letra = () => CONSOANTES_E_VOGAIS[aleatorio(23)];
   const digito = () => DIGITOS[aleatorio(8)];
   const inicio = letra() + letra(), fim = digito() + digito();
-  for (const c of CONSOANTES_E_VOGAIS) if (soma(inicio + c + fim) === 0) return inicio + c + fim;
+  for (const c of CONSOANTES_E_VOGAIS) if (soma(inicio + c + fim, jogo) === 0) return inicio + c + fim;
 }
 const normalizar = t => String(t).toUpperCase().replace(/[\s-]/g, "");
 
-function erroDoCodigo(codigo) {
+function erroDoCodigo(codigo, jogo) {
   if (!codigo) return "Digite o código da cartela.";
   if (/[0O1IL]/.test(codigo)) return "Os códigos não usam 0, O, 1, I nem L. Confira o que foi digitado.";
   if (!/^[A-Z]{3}[2-9]{2}$/.test(codigo)) return "O código tem 3 letras e depois 2 números, como ABC23.";
-  if (soma(codigo) !== 0) return "Código inválido. Alguma letra ou número está errado; confira e tente de novo.";
+  if (soma(codigo, jogo) !== 0) return "Código inválido para o jogo " + nomeJogo(jogo) + ". Confira o jogo, as letras e os números.";
   return "";
 }
 
@@ -243,8 +264,8 @@ function mulberry32(a) {
   };
 }
 // Devolve 25 posições, linha por linha; 0 é o centro livre.
-function gerarCartela(codigo) {
-  const rng = mulberry32(semente("bingo75:v1:" + codigo));
+function gerarCartela(codigo, jogo) {
+  const rng = mulberry32(semente("bingo75:v2:" + chaveJogo(jogo) + ":" + codigo));
   const cartela = new Array(25).fill(0);
   for (let col = 0; col < 5; col++) {
     const faixa = Array.from({ length: 15 }, (_, i) => col * 15 + i + 1);
@@ -258,13 +279,12 @@ function gerarCartela(codigo) {
   }
   return cartela;
 }
-function gerarLote(qtd, anteriores = []) { // não reaproveita códigos do lote anterior
-  const usados = new Set(anteriores);
+function gerarLote(qtd, jogo) {
   const codigos = new Set(), cartelas = new Set();
   while (codigos.size < qtd) {
-    const c = novoCodigo();
-    const desenho = gerarCartela(c).join(",");
-    if (usados.has(c) || codigos.has(c) || cartelas.has(desenho)) continue;
+    const c = novoCodigo(jogo);
+    const desenho = gerarCartela(c, jogo).join(",");
+    if (codigos.has(c) || cartelas.has(desenho)) continue;
     codigos.add(c); cartelas.add(desenho);
   }
   return [...codigos];
@@ -323,9 +343,9 @@ function criar(tag, props, ...filhos) {
 }
 
 function carregarPartida() {
-  const nova = { cartelas: [], ordem: embaralhar(), n: 0, modo: "qualquer", intervalo: 7, voz: true };
+  const nova = { jogo: aleatorio(JOGOS.length), cartelas: [], ordem: embaralhar(), n: 0, modo: "qualquer", intervalo: 7, voz: true };
   const s = ler(CHAVE);
-  const ok = s && Array.isArray(s.cartelas) && s.cartelas.every(c => c && !erroDoCodigo(c.codigo)) &&
+  const ok = s && Array.isArray(s.cartelas) && !!JOGOS[s.jogo] && s.cartelas.every(c => c && !erroDoCodigo(c.codigo, s.jogo)) &&
     Array.isArray(s.ordem) && new Set(s.ordem).size === 75 &&
     s.ordem.every(n => Number.isInteger(n) && n >= 1 && n <= 75) &&
     Number.isInteger(s.n) && s.n >= 0 && s.n <= 75 && PADROES[s.modo];
@@ -370,8 +390,9 @@ function desenharCartela(destino, cartela, preparar) {
 }
 
 /* ===== Jogador ===== */
-function mostrarCartela(codigo) {
-  const chave = "bingo75.marcas." + codigo;
+function mostrarCartela(codigo, jogo) {
+  const chave = "bingo75.marcas." + chaveJogo(jogo) + "." + codigo;
+  $("cartela-jogo").textContent = "Jogo " + nomeJogo(jogo);
   const salvas = ler(chave);
   const marcas = new Set(Array.isArray(salvas) ? salvas : []);
   $("cartela-codigo").textContent = codigo;
@@ -386,25 +407,26 @@ function mostrarCartela(codigo) {
     pintar();
   };
   preparar.tag = "button";
-  desenharCartela($("cartela-jogador"), gerarCartela(codigo), preparar);
+  desenharCartela($("cartela-jogador"), gerarCartela(codigo, jogo), preparar);
   $("btn-limpar").onclick = () => confirmar("Limpar marcações?", "Todos os números desta cartela serão desmarcados.", "Limpar", () => {
-    gravar(chave, []); mostrarCartela(codigo);
+    gravar(chave, []); mostrarCartela(codigo, jogo);
   });
 }
 $("form-codigo").onsubmit = e => {
   e.preventDefault();
   const codigo = normalizar($("campo-codigo").value);
-  const erro = erroDoCodigo(codigo);
+  const jogo = $("campo-jogo").value;
+  const erro = jogo === "" ? "Escolha o nome do jogo." : erroDoCodigo(codigo, Number(jogo));
   $("erro-codigo").textContent = erro;
   $("erro-codigo").hidden = !erro;
-  if (!erro) location.hash = codigo;
+  if (!erro) location.hash = chaveJogo(Number(jogo)) + "-" + codigo;
 };
 
 /* ===== Organizador: cartelas ===== */
 function linkDe(codigo) {
   let base = location.href.split("#")[0].split("?")[0];
   if (base.endsWith("/")) base += "index.html";
-  return base + "#" + codigo;
+  return base + "#" + chaveJogo(partida.jogo) + "-" + codigo;
 }
 async function copiar(texto, msg) {
   try { await navigator.clipboard.writeText(texto); }
@@ -418,10 +440,11 @@ async function copiar(texto, msg) {
   toast(msg);
 }
 function enviarZap(codigo) {
-  const msg = "Sua cartela do bingo (código " + codigo + "). Toque para abrir: " + linkDe(codigo);
+  const msg = "Bingo, jogo " + nomeJogo(partida.jogo) + ". Sua cartela (código " + codigo + "). Toque para abrir: " + linkDe(codigo);
   window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener");
 }
 function desenharLista() {
+  $("organizar-jogo").textContent = "Jogo " + nomeJogo(partida.jogo);
   const linhas = partida.cartelas.map((c, i) => criar("tr", null,
     criar("td", { textContent: i + 1 }),
     criar("td", { className: "codigo", textContent: c.codigo }),
@@ -435,8 +458,12 @@ function desenharLista() {
   if (partida.cartelas.length) $("quantidade").value = partida.cartelas.length;
 }
 function trocarCartelas(qtd) {
-  partida.cartelas = gerarLote(qtd, partida.cartelas.map(c => c.codigo)).map(codigo => ({ codigo }));
-  salvar(); desenharLista();
+  if (partida.cartelas.length) { // cartelas novas são um jogo novo, com outro nome e sorteio zerado
+    partida.jogo = (partida.jogo + 1 + aleatorio(JOGOS.length - 1)) % JOGOS.length;
+    partida.ordem = embaralhar(); partida.n = 0;
+  }
+  partida.cartelas = gerarLote(qtd, partida.jogo).map(codigo => ({ codigo }));
+  salvar(); desenharLista(); pintarFundo(partida.jogo);
 }
 $("form-gerar").onsubmit = e => {
   e.preventDefault();
@@ -446,7 +473,7 @@ $("form-gerar").onsubmit = e => {
   $("erro-quantidade").hidden = ok;
   if (!ok) return;
   if (!partida.cartelas.length) return trocarCartelas(qtd);
-  confirmar("Gerar novas cartelas?", "Os códigos atuais deixam de valer. Você terá que enviar os novos.", "Gerar", () => trocarCartelas(qtd));
+  confirmar("Gerar novas cartelas?", "Começa um jogo novo, com outro nome, e o sorteio é zerado. Os códigos atuais deixam de valer.", "Gerar", () => trocarCartelas(qtd));
 };
 
 /* ===== Organizador: sorteio ===== */
@@ -458,21 +485,36 @@ $("painel").append(...[...LETRAS].flatMap((l, col) => [
 
 const temVoz = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 if (temVoz) speechSynthesis.getVoices(); // começa a carregar a lista de vozes
+// Quanto maior a nota, mais natural costuma ser a voz.
+function nota(v) {
+  return (/natural|neural|premium|enhanced|aprimorada/i.test(v.name) ? 8 : 0) +
+    (/google|online|siri|luciana|francisca/i.test(v.name) ? 4 : 0) +
+    (/^pt[-_]BR/i.test(v.lang) ? 2 : 0) -
+    (/espeak|compact|eloquence/i.test(v.name + " " + v.voiceURI) ? 16 : 0);
+}
+const vozesPt = () => temVoz ? speechSynthesis.getVoices().filter(v => /^pt/i.test(v.lang)).sort((a, b) => nota(b) - nota(a)) : [];
+function listarVozes() {
+  const vozes = vozesPt(), sel = $("voz");
+  sel.replaceChildren(...vozes.map(v => criar("option", { value: v.name, textContent: v.name })));
+  if (vozes.length) sel.value = vozes.some(v => v.name === partida.vozNome) ? partida.vozNome : vozes[0].name;
+  sel.hidden = vozes.length < 2;
+}
 function falar(n) {
   if (!temVoz || !partida.voz || !n) return;
   try {
     speechSynthesis.cancel();
     const f = new SpeechSynthesisUtterance(letraDe(n) + ", " + n);
     f.lang = "pt-BR";
-    const vozes = speechSynthesis.getVoices();
-    const voz = vozes.find(v => /^pt[-_]BR/i.test(v.lang)) || vozes.find(v => /^pt/i.test(v.lang));
-    if (voz) f.voice = voz;
-    f.rate = 0.9;
+    const vozes = vozesPt();
+    const voz = vozes.find(v => v.name === partida.vozNome) || vozes[0];
+    if (voz) { f.voice = voz; f.lang = voz.lang.replace("_", "-"); }
     speechSynthesis.speak(f);
   } catch (e) { /* segue sem som */ }
 }
 
 function desenharSorteio(animar) {
+  $("sorteio-jogo").textContent = "Jogo " + nomeJogo(partida.jogo);
+  pintarFundo(partida.jogo);
   const lista = sorteadas();
   const atual = lista[lista.length - 1];
   $("contador").textContent = partida.n + " de 75 bolas";
@@ -528,6 +570,11 @@ $("intervalo").oninput = e => {
   $("intervalo-texto").textContent = partida.intervalo + " s";
   if (relogio) agendar();
 };
+$("voz").onchange = e => {
+  partida.vozNome = e.target.value; salvar(); e.target.blur();
+  falar(partida.ordem[partida.n - 1] || 12); // amostra da voz escolhida
+};
+if (temVoz) speechSynthesis.onvoiceschanged = listarVozes;
 $("modo").onchange = e => { partida.modo = e.target.value; salvar(); e.target.blur(); };
 $("btn-voz").onclick = () => {
   partida.voz = !partida.voz; salvar();
@@ -550,10 +597,10 @@ $("btn-cartelas").onclick = () => {
 $("btn-novo").onclick = () => {
   pausar();
   const zerar = trocar => {
-    partida.ordem = embaralhar(); partida.n = 0;
+    if (!trocar) { partida.ordem = embaralhar(); partida.n = 0; }
     if (temVoz) speechSynthesis.cancel();
     fecharJanela();
-    if (trocar) { trocarCartelas(partida.cartelas.length); location.hash = "organizar"; toast("Novos códigos gerados. Envie aos jogadores."); }
+    if (trocar) { trocarCartelas(partida.cartelas.length); location.hash = "organizar"; toast("Jogo " + nomeJogo(partida.jogo) + " criado. Envie as cartelas."); }
     else { salvar(); desenharSorteio(); }
   };
   const nao = botao("Cancelar", fecharJanela);
@@ -587,7 +634,7 @@ function pedirCodigo(continuar) {
     e.preventDefault();
     const codigo = normalizar(campo.value);
     const i = partida.cartelas.findIndex(c => c.codigo === codigo);
-    const msg = erroDoCodigo(codigo) || (i >= 0 ? "" :
+    const msg = erroDoCodigo(codigo, partida.jogo) || (i >= 0 ? "" :
       partida.cartelas.length ? "Essa cartela não é deste jogo." : "Ainda não há cartelas neste jogo. Gere em \"Cartelas\".");
     if (msg) { erro.textContent = msg; erro.hidden = false; campo.select(); return; }
     mostrarResultado(i, continuar);
@@ -597,7 +644,7 @@ function pedirCodigo(continuar) {
 }
 function mostrarResultado(indice, continuar) {
   const { codigo } = partida.cartelas[indice];
-  const cartela = gerarCartela(codigo);
+  const cartela = gerarCartela(codigo, partida.jogo);
   const r = conferir(cartela, sorteadas(), partida.modo);
   const saiu = new Set(sorteadas());
   const vence = new Set(r.completos.flatMap(o => o.casas));
@@ -616,7 +663,7 @@ function mostrarResultado(indice, continuar) {
   const voltar = botao(r.valido ? "Fechar" : "Continuar sorteio", r.valido ? fecharJanela : continuar, "principal");
   abrirJanela(
     criar("div", { id: "resultado", className: "resultado " + (r.valido ? "valido" : "falso"), textContent: r.valido ? "🎉 BINGO VÁLIDO! 🎉" : "Ainda não é bingo" }),
-    criar("h2", { textContent: quem }), grade,
+    criar("h2", { textContent: "Jogo " + nomeJogo(partida.jogo) + " · " + quem }), grade,
     criar("p", { id: "detalhe", textContent: detalhe }),
     criar("p", { className: "suave", textContent: "Verde = número já sorteado." + (r.valido ? " Borda amarela = sequência vencedora." : " Borda vermelha = falta sair.") }),
     criar("div", { className: "linha" }, botao("Conferir outra", () => pedirCodigo(continuar)), voltar));
@@ -642,6 +689,12 @@ document.addEventListener("keydown", e => {
 document.addEventListener("keyup", e => { if (espacoSorteia(e)) e.preventDefault(); });
 
 /* ===== Navegação pelo endereço (#...) ===== */
+// Sem jogo, volta ao fundo padrão.
+function pintarFundo(jogo) {
+  const cor = JOGOS[jogo] ? JOGOS[jogo][1] : "";
+  document.body.style.background = cor;
+  cor ? document.body.style.setProperty("--painel", cor) : document.body.style.removeProperty("--painel");
+}
 function mostrar(id) {
   document.querySelectorAll("main").forEach(m => { m.hidden = m.id !== id; });
   window.scrollTo(0, 0);
@@ -649,30 +702,41 @@ function mostrar(id) {
 function navegar() {
   pausar();
   fecharJanela();
+  pintarFundo();
   let h = location.hash.slice(1);
   try { h = decodeURIComponent(h); } catch (e) { /* usa como veio */ }
   if (!h) return mostrar("tela-inicio");
-  if (h === "organizar") { desenharLista(); return mostrar("tela-organizar"); }
+  if (h === "organizar") { pintarFundo(partida.jogo); desenharLista(); return mostrar("tela-organizar"); }
   if (h === "sorteio") { desenharSorteio(); return mostrar("tela-sorteio"); }
   if (h === "jogar") {
-    $("erro-codigo").hidden = true; $("campo-codigo").value = "";
+    $("erro-codigo").hidden = true; $("campo-codigo").value = ""; $("campo-jogo").value = "";
     mostrar("tela-jogar"); $("campo-codigo").focus(); return;
   }
-  const codigo = normalizar(h);
-  const erro = erroDoCodigo(codigo);
+  // Endereço da cartela: #JOGO-CODIGO
+  const corte = h.lastIndexOf("-");
+  const chave = h.slice(0, Math.max(corte, 0)).toUpperCase().replace(/[^A-Z]/g, "");
+  const jogo = JOGOS.findIndex((_, j) => chaveJogo(j) === chave);
+  const codigo = normalizar(h.slice(corte + 1));
+  const erro = jogo < 0 ? "Este link não diz qual é o jogo. Escolha o jogo abaixo ou peça o link novo." : erroDoCodigo(codigo, jogo);
   if (erro) {
-    $("campo-codigo").value = h;
+    $("campo-codigo").value = codigo;
+    $("campo-jogo").value = jogo < 0 ? "" : jogo;
     $("erro-codigo").textContent = erro; $("erro-codigo").hidden = false;
     return mostrar("tela-jogar");
   }
-  mostrarCartela(codigo);
+  pintarFundo(jogo);
+  mostrarCartela(codigo, jogo);
   mostrar("tela-cartela");
 }
+
 document.querySelectorAll("[data-ir]").forEach(b => { b.onclick = () => { location.hash = b.dataset.ir; }; });
 window.addEventListener("hashchange", navegar);
+$("campo-jogo").append(...JOGOS.map((_, j) => j).sort((a, b) => nomeJogo(a).localeCompare(nomeJogo(b), "pt-BR"))
+  .map(j => criar("option", { value: j, textContent: nomeJogo(j) })));
 $("aviso-local").hidden = location.protocol !== "file:";
 try { localStorage.setItem("bingo75.teste", "1"); localStorage.removeItem("bingo75.teste"); }
 catch (e) { podeSalvar = false; $("sem-armazenamento").hidden = false; }
+listarVozes();
 navegar();
 </script>
 </body>
