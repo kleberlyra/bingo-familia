@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bingo da Família</title>
+<meta name="theme-color" content="#1b0b3a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='%23ffd23f'/><text x='50' y='68' font-size='52' text-anchor='middle' font-family='sans-serif' font-weight='900' fill='%231b0b3a'>75</text></svg>">
+<style>
+:root{--fundo:#1b0b3a;--painel:#2b1659;--texto:#fff;--suave:#d5c8f5;--ouro:#ffd23f;--rosa:#ff4d8d;--verde:#35d07f;--vermelho:#ff5a5a;--tinta:#1b0b3a}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--texto);
+  background:radial-gradient(circle at 15% 0%,#4a1d7a 0,transparent 45%),radial-gradient(circle at 90% 10%,#7a1d5c 0,transparent 40%),var(--fundo);
+  background-attachment:fixed;line-height:1.4}
+[hidden]{display:none!important}
+.tela{width:100%;max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:clamp(2rem,8vw,3.4rem);text-align:center;color:var(--ouro);text-shadow:0 4px 0 var(--rosa);margin:8px 0 16px}
+h2{font-size:clamp(1.3rem,5vw,1.8rem);color:var(--ouro);margin:8px 0}
+p{margin:8px 0}
+.suave{color:var(--suave)}
+button,input,select{font:inherit}
+button{cursor:pointer;border:0;border-radius:12px;padding:12px 18px;font-weight:700;background:#4b2f8a;color:#fff;min-height:44px;touch-action:manipulation}
+button:hover{filter:brightness(1.15)}
+button:disabled{opacity:.45;cursor:default;filter:none}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.principal{background:var(--ouro);color:var(--tinta)}
+.perigo{background:#a32350}
+input,select{border-radius:10px;border:2px solid #8c6fd0;background:#fff;color:var(--tinta);padding:10px 12px;min-height:44px;max-width:100%}
+.linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.centro{justify-content:center;text-align:center}
+.cartao{background:var(--painel);border-radius:18px;padding:16px;margin:12px 0}
+.erro{color:#fff;background:#8f1d3f;border-radius:10px;padding:10px 12px;margin:10px 0;font-weight:600}
+.aviso{color:var(--tinta);background:var(--ouro);border-radius:10px;padding:8px 12px;margin:10px 0;font-size:.95rem}
+.opcao{display:block;width:100%;font-size:1.5rem;padding:28px 16px;margin:14px 0}
+.bolinhas{text-align:center;font-size:2rem;letter-spacing:.3em}
+
+/* entrada do código */
+#campo-codigo{font-size:2rem;text-align:center;text-transform:uppercase;letter-spacing:.2em;width:100%;font-weight:800}
+
+/* cartela */
+.cartela{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:min(100%,520px,calc(100vh - 250px));min-width:min(100%,280px);margin:8px auto;container-type:inline-size}
+.cartela .cab{text-align:center;font-weight:900;font-size:clamp(1.5rem,11cqw,3.2rem);color:var(--ouro)}
+.cartela .casa{aspect-ratio:1;border-radius:12px;background:#fff;color:var(--tinta);font-weight:900;font-size:clamp(1.3rem,9cqw,2.8rem);display:flex;align-items:center;justify-content:center;padding:0;min-height:0}
+.cartela .casa.marcada{background:var(--rosa);color:#fff;box-shadow:inset 0 0 0 5px #fff}
+.cartela .casa.livre{background:var(--ouro);color:var(--tinta);font-size:clamp(.8rem,5cqw,1.4rem)}
+.cartela .casa.saiu{background:var(--verde);color:var(--tinta)}
+.cartela .casa.vence{box-shadow:inset 0 0 0 6px var(--ouro)}
+.cartela .casa.falta{background:#fff;box-shadow:inset 0 0 0 5px var(--vermelho)}
+
+/* lista de cartelas */
+.item{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;background:var(--painel);border-radius:14px;padding:12px;margin:10px 0}
+.item .codigo{font:900 1.5rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;color:var(--ouro)}
+.item input{width:100%}
+.item .linha{grid-column:1/-1}
+.item .linha button{flex:1;min-width:110px;font-size:.95rem;padding:8px}
+.zap{background:#1f9d55}
+
+/* sorteio */
+#tela-sorteio{max-width:1600px;padding:1.2vh 2vw;display:flex;flex-direction:column;gap:1.4vh;min-height:100vh;min-height:100dvh}
+.topo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.topo button,.topo select{padding:6px 12px;min-height:40px}
+#contador{font-size:clamp(1.2rem,3.4vh,2.2rem);font-weight:900;color:var(--ouro)}
+.palco{flex:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2vh 5vw}
+#bola{--d:min(40vh,70vw);width:var(--d);height:var(--d);border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 35% 28%,#fff 0 8%,var(--cor,#ffd23f) 45%,#00000066 115%),var(--cor,#ffd23f);box-shadow:0 1.5vh 4vh #0008}
+#bola>div{width:68%;height:68%;border-radius:50%;background:#fff;color:var(--tinta);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;line-height:1}
+#bola-letra{font-size:calc(var(--d)*.16)}
+#bola-numero{font-size:calc(var(--d)*.34)}
+#bola.pula{animation:pula .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pula{from{transform:scale(.4) rotate(-40deg)}to{transform:none}}
+.ultimas-bloco{text-align:center}
+#ultimas{display:flex;gap:1vw;justify-content:center;min-height:9vh;margin-top:6px}
+.mini{width:min(9vh,15vw);height:min(9vh,15vw);border-radius:50%;background:var(--cor);color:var(--tinta);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;line-height:1;font-size:min(3.6vh,6vw)}
+.mini small{font-size:.55em}
+#painel{display:grid;grid-template-columns:repeat(16,1fr);gap:clamp(2px,.45vw,8px)}
+#painel span{display:flex;align-items:center;justify-content:center;border-radius:8px;background:#3a2270;color:#b9a6ea;font-weight:800;height:6.6vh;min-height:26px;font-size:clamp(.8rem,min(3.6vh,2.6vw),2.4rem)}
+#painel span.letra{background:var(--cor);color:var(--tinta);font-weight:900}
+#painel span.saiu{background:#fff;color:var(--tinta)}
+#painel span.atual{background:var(--ouro);color:var(--tinta);box-shadow:0 0 0 3px var(--rosa)}
+.controles{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+#btn-sortear{font-size:clamp(1.4rem,4vh,2.4rem);padding:1.4vh 5vw}
+#btn-bingo{font-size:clamp(1.3rem,3.4vh,2rem);background:var(--rosa);padding:1.4vh 3vw}
+#intervalo{width:140px;padding:0;border:0;background:transparent;accent-color:var(--ouro)}
+@media (orientation:portrait){
+  #painel{grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(16,auto);grid-auto-flow:column}
+  #painel span{height:34px;font-size:1.1rem}
+}
+
+/* janelas */
+.fundo-janela{position:fixed;inset:0;background:#0b0318e6;display:flex;overflow:auto;padding:12px;z-index:10}
+.janela{margin:auto;width:100%;max-width:560px;background:var(--painel);border:3px solid var(--ouro);border-radius:20px;padding:18px;text-align:center}
+.janela .linha{justify-content:center;margin-top:12px}
+.janela .cartela{width:min(100%,420px,50vh)}
+.resultado{font-size:clamp(1.8rem,7vw,3rem);font-weight:900}
+.valido{color:var(--verde)}.falso{color:var(--vermelho)}
+#codigo-conferir{font-size:1.8rem;text-align:center;text-transform:uppercase;letter-spacing:.2em;width:100%;font-weight:800}
+#codigo-conferir.oculto{-webkit-text-security:disc}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#fff;color:var(--tinta);padding:10px 18px;border-radius:99px;font-weight:700;z-index:20;max-width:92vw;text-align:center}
+.confete{position:fixed;top:-20px;width:10px;height:16px;z-index:15;pointer-events:none;animation:cai linear forwards}
+@keyframes cai{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){#bola.pula{animation:none}.confete{display:none}}
+</style>
+</head>
+<body>
+<noscript><p class="erro">Ative o JavaScript para jogar.</p></noscript>
+
+<main id="tela-inicio" class="tela" hidden>
+  <p class="bolinhas" aria-hidden="true">🎉🎱🎉</p>
+  <h1>Bingo da Família</h1>
+  <button class="opcao principal" data-ir="jogar">🎟️ Tenho um código</button>
+  <button class="opcao" data-ir="organizar">📣 Organizar o bingo</button>
+  <p class="suave centro">Bingo de 75 bolas. Sem cadastro e sem custos.</p>
+</main>
+
+<main id="tela-jogar" class="tela" hidden>
+  <button data-ir="">← Início</button>
+  <h1>Minha cartela</h1>
+  <form id="form-codigo" class="cartao" novalidate>
+    <label for="campo-codigo">Digite o código da sua cartela (6 caracteres):</label>
+    <input id="campo-codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20">
+    <div id="erro-codigo" class="erro" role="alert" hidden></div>
+    <p class="centro"><button class="principal">Ver cartela</button></p>
+  </form>
+</main>
+
+<main id="tela-cartela" class="tela" hidden>
+  <div class="linha" style="justify-content:space-between">
+    <button data-ir="">← Início</button>
+    <strong id="cartela-codigo" style="color:var(--ouro);font-size:1.3rem;letter-spacing:.15em"></strong>
+  </div>
+  <div id="cartela-jogador" class="cartela"></div>
+  <p class="centro suave">Toque no número para marcar ou desmarcar.</p>
+  <p class="centro"><button id="btn-limpar" class="perigo">Limpar marcações</button></p>
+</main>
+
+<main id="tela-organizar" class="tela" hidden>
+  <button data-ir="">← Início</button>
+  <h1>Organizar o bingo</h1>
+  <p id="sem-armazenamento" class="aviso" hidden>Este aparelho não está deixando salvar os dados. O jogo funciona, mas não recarregue nem feche a página.</p>
+  <p id="aviso-local" class="aviso" hidden>Esta página está aberta direto de um arquivo. Os links só funcionam para outras pessoas depois de publicar o site.</p>
+  <form id="form-gerar" class="cartao linha" novalidate>
+    <label for="quantidade">Quantas cartelas?</label>
+    <input id="quantidade" type="number" min="1" max="100" value="10" inputmode="numeric" style="width:100px">
+    <button class="principal">Gerar cartelas</button>
+    <div id="erro-quantidade" class="erro" role="alert" hidden></div>
+  </form>
+  <p class="centro"><button id="btn-ir-sorteio" class="principal" data-ir="sorteio" style="font-size:1.3rem">Ir para o sorteio →</button></p>
+  <div id="lista"></div>
+</main>
+
+<main id="tela-sorteio" class="tela" hidden>
+  <div class="topo">
+    <span id="contador" aria-live="polite"></span>
+    <label class="linha">Ganha com
+      <select id="modo">
+        <option value="qualquer">linha, coluna ou diagonal</option>
+        <option value="linha">linha</option>
+        <option value="coluna">coluna</option>
+        <option value="diagonal">diagonal</option>
+        <option value="cheia">cartela cheia</option>
+      </select>
+    </label>
+    <span class="linha">
+      <button id="btn-voz"></button>
+      <button id="btn-repetir">🔁 Repetir</button>
+      <button id="btn-tela-cheia">⛶ Tela cheia</button>
+      <button id="btn-cartelas">Cartelas</button>
+      <button id="btn-novo" class="perigo">Novo jogo</button>
+    </span>
+  </div>
+  <div class="palco">
+    <div id="bola" aria-live="assertive"><div><span id="bola-letra"></span><span id="bola-numero"></span></div></div>
+    <div class="ultimas-bloco">
+      <div class="suave">Últimas 5 bolas</div>
+      <div id="ultimas"></div>
+    </div>
+  </div>
+  <div id="painel"></div>
+  <div class="controles">
+    <button id="btn-sortear" class="principal">Sortear</button>
+    <button id="btn-auto">▶ Automático</button>
+    <label class="linha"><input id="intervalo" type="range" min="3" max="15" step="1"><span id="intervalo-texto"></span></label>
+    <button id="btn-bingo">Bingo!</button>
+  </div>
+</main>
+
+<div id="janela" class="fundo-janela" hidden><div class="janela" role="dialog" aria-modal="true" id="janela-conteudo"></div></div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+"use strict";
+/* ===== Códigos e cartelas =====
+   ATENÇÃO: não altere o alfabeto, o hash, o PRNG nem gerarCartela depois de
+   distribuir códigos, senão o mesmo código passa a mostrar outra cartela. */
+const ALFABETO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // 31 símbolos, sem 0 O 1 I L
+const LETRAS = "BINGO";
+const CORES = ["#59b8ff", "#ff7aa8", "#ffffff", "#5fe39a", "#ffd23f"];
+
+// Aleatório uniforme de 0 a n-1 (descarta a sobra para não favorecer ninguém).
+function aleatorio(n) {
+  const limite = Math.floor(0x100000000 / n) * n;
+  const v = new Uint32Array(1);
+  do { crypto.getRandomValues(v); } while (v[0] >= limite);
+  return v[0] % n;
+}
+
+// Soma ponderada módulo 31 (primo): pega 1 caractere errado e 2 trocados de lugar.
+function soma(texto) {
+  let s = 0;
+  for (let i = 0; i < texto.length; i++) s += (i + 1) * ALFABETO.indexOf(texto[i]);
+  return s % 31;
+}
+function verificador(base) {
+  for (const c of ALFABETO) if (soma(base + c) === 0) return c;
+}
+function novoCodigo() {
+  let base = "";
+  for (let i = 0; i < 5; i++) base += ALFABETO[aleatorio(31)];
+  return base + verificador(base);
+}
+const normalizar = t => String(t).toUpperCase().replace(/[\s-]/g, "");
+
+function erroDoCodigo(codigo) {
+  if (!codigo) return "Digite o código da cartela.";
+  if (/[0O1IL]/.test(codigo)) return "Os códigos não usam 0, O, 1, I nem L. Confira o que foi digitado.";
+  if ([...codigo].some(c => !ALFABETO.includes(c))) return "O código só tem letras e números.";
+  if (codigo.length !== 6) return "O código tem 6 caracteres. Você digitou " + codigo.length + ".";
+  if (soma(codigo) !== 0) return "Código inválido. Algum caractere está errado; confira e tente de novo.";
+  return "";
+}
+
+function semente(texto) { // FNV-1a
+  let h = 0x811c9dc5;
+  for (let i = 0; i < texto.length; i++) h = Math.imul(h ^ texto.charCodeAt(i), 0x01000193);
+  return h >>> 0;
+}
+function mulberry32(a) {
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+// Devolve 25 posições, linha por linha; 0 é o centro livre.
+function gerarCartela(codigo) {
+  const rng = mulberry32(semente("bingo75:v1:" + codigo));
+  const cartela = new Array(25).fill(0);
+  for (let col = 0; col < 5; col++) {
+    const faixa = Array.from({ length: 15 }, (_, i) => col * 15 + i + 1);
+    const linhas = col === 2 ? [0, 1, 3, 4] : [0, 1, 2, 3, 4];
+    for (let i = 0; i < linhas.length; i++) {
+      const j = i + Math.floor(rng() * (15 - i));
+      [faixa[i], faixa[j]] = [faixa[j], faixa[i]];
+    }
+    const escolhidos = faixa.slice(0, linhas.length).sort((a, b) => a - b);
+    linhas.forEach((lin, i) => { cartela[lin * 5 + col] = escolhidos[i]; });
+  }
+  return cartela;
+}
+function gerarLote(qtd) {
+  const codigos = new Set(), cartelas = new Set();
+  while (codigos.size < qtd) {
+    const c = novoCodigo();
+    const desenho = gerarCartela(c).join(",");
+    if (codigos.has(c) || cartelas.has(desenho)) continue;
+    codigos.add(c); cartelas.add(desenho);
+  }
+  return [...codigos];
+}
+function embaralhar() { // Fisher-Yates
+  const a = Array.from({ length: 75 }, (_, i) => i + 1);
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = aleatorio(i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+const letraDe = n => LETRAS[Math.floor((n - 1) / 15)];
+const nomeBola = n => letraDe(n) + " " + n;
+
+/* ===== Conferência ===== */
+const seq = f => [0, 1, 2, 3, 4].map(f);
+const PADROES = {
+  linha: seq(l => ({ nome: "linha " + (l + 1), casas: seq(c => l * 5 + c) })),
+  coluna: seq(c => ({ nome: "coluna " + LETRAS[c], casas: seq(l => l * 5 + c) })),
+  diagonal: [{ nome: "diagonal ↘", casas: seq(i => i * 6) }, { nome: "diagonal ↙", casas: seq(i => i * 4 + 4) }],
+  cheia: [{ nome: "cartela cheia", casas: Array.from({ length: 25 }, (_, i) => i) }]
+};
+PADROES.qualquer = [...PADROES.linha, ...PADROES.coluna, ...PADROES.diagonal];
+
+function conferir(cartela, sorteadas, modo) {
+  const saiu = new Set(sorteadas);
+  const opcoes = PADROES[modo].map(p => ({
+    nome: p.nome, casas: p.casas,
+    falta: p.casas.map(i => cartela[i]).filter(n => n && !saiu.has(n))
+  })).sort((a, b) => a.falta.length - b.falta.length);
+  return {
+    valido: opcoes[0].falta.length === 0,
+    completos: opcoes.filter(o => !o.falta.length),
+    proximos: opcoes.filter(o => o.falta.length === opcoes[0].falta.length)
+  };
+}
+
+/* ===== Armazenamento (continua funcionando se o localStorage falhar) ===== */
+let podeSalvar = true;
+function ler(chave) {
+  try { return JSON.parse(localStorage.getItem(chave)); }
+  catch (e) { return null; }
+}
+function gravar(chave, valor) {
+  try { localStorage.setItem(chave, JSON.stringify(valor)); }
+  catch (e) { podeSalvar = false; $("sem-armazenamento").hidden = false; }
+}
+const CHAVE = "bingo75.partida";
+
+const $ = id => document.getElementById(id);
+function criar(tag, props, ...filhos) {
+  const el = Object.assign(document.createElement(tag), props || {});
+  el.append(...filhos);
+  return el;
+}
+
+function carregarPartida() {
+  const nova = { cartelas: [], ordem: embaralhar(), n: 0, modo: "qualquer", intervalo: 7, voz: true };
+  const s = ler(CHAVE);
+  const ok = s && Array.isArray(s.cartelas) && s.cartelas.every(c => c && !erroDoCodigo(c.codigo)) &&
+    Array.isArray(s.ordem) && new Set(s.ordem).size === 75 &&
+    s.ordem.every(n => Number.isInteger(n) && n >= 1 && n <= 75) &&
+    Number.isInteger(s.n) && s.n >= 0 && s.n <= 75 && PADROES[s.modo];
+  return ok ? { ...nova, ...s } : nova;
+}
+let partida = carregarPartida();
+const salvar = () => gravar(CHAVE, partida);
+const sorteadas = () => partida.ordem.slice(0, partida.n);
+
+/* ===== Avisos e janelas ===== */
+let tempoToast;
+function toast(msg) {
+  $("toast").textContent = msg;
+  $("toast").hidden = false;
+  clearTimeout(tempoToast);
+  tempoToast = setTimeout(() => { $("toast").hidden = true; }, 2500);
+}
+function abrirJanela(...filhos) {
+  document.querySelectorAll(".confete").forEach(c => c.remove());
+  $("janela-conteudo").replaceChildren(...filhos);
+  $("janela").hidden = false;
+}
+function fecharJanela() { document.querySelectorAll(".confete").forEach(c => c.remove()); $("janela").hidden = true; $("janela-conteudo").replaceChildren(); }
+function botao(texto, aoClicar, classe) {
+  return criar("button", { type: "button", textContent: texto, onclick: aoClicar, className: classe || "" });
+}
+function confirmar(titulo, texto, rotulo, aoConfirmar) {
+  const nao = botao("Cancelar", fecharJanela);
+  abrirJanela(criar("h2", { textContent: titulo }), criar("p", { textContent: texto }),
+    criar("div", { className: "linha" }, nao, botao(rotulo, () => { fecharJanela(); aoConfirmar(); }, "principal")));
+  nao.focus();
+}
+
+/* ===== Desenho da cartela ===== */
+function desenharCartela(destino, cartela, preparar) {
+  destino.replaceChildren(...[...LETRAS].map(l => criar("div", { className: "cab", textContent: l })));
+  cartela.forEach((n, i) => {
+    const el = criar(preparar.tag || "div", { className: "casa" + (n ? "" : " livre"), textContent: n || "LIVRE" });
+    preparar(el, n, i);
+    destino.append(el);
+  });
+}
+
+/* ===== Jogador ===== */
+function mostrarCartela(codigo) {
+  const chave = "bingo75.marcas." + codigo;
+  const salvas = ler(chave);
+  const marcas = new Set(Array.isArray(salvas) ? salvas : []);
+  $("cartela-codigo").textContent = codigo;
+  const preparar = (el, n) => {
+    if (!n) return;
+    el.type = "button";
+    const pintar = () => { el.classList.toggle("marcada", marcas.has(n)); el.setAttribute("aria-pressed", marcas.has(n)); };
+    el.onclick = () => {
+      marcas.has(n) ? marcas.delete(n) : marcas.add(n);
+      pintar(); gravar(chave, [...marcas]);
+    };
+    pintar();
+  };
+  preparar.tag = "button";
+  desenharCartela($("cartela-jogador"), gerarCartela(codigo), preparar);
+  $("btn-limpar").onclick = () => confirmar("Limpar marcações?", "Todos os números desta cartela serão desmarcados.", "Limpar", () => {
+    gravar(chave, []); mostrarCartela(codigo);
+  });
+}
+$("form-codigo").onsubmit = e => {
+  e.preventDefault();
+  const codigo = normalizar($("campo-codigo").value);
+  const erro = erroDoCodigo(codigo);
+  $("erro-codigo").textContent = erro;
+  $("erro-codigo").hidden = !erro;
+  if (!erro) location.hash = codigo;
+};
+
+/* ===== Organizador: cartelas ===== */
+function linkDe(codigo) {
+  let base = location.href.split("#")[0].split("?")[0];
+  if (base.endsWith("/")) base += "index.html";
+  return base + "#" + codigo;
+}
+async function copiar(texto, msg) {
+  try { await navigator.clipboard.writeText(texto); }
+  catch (e) {
+    const t = criar("textarea", { value: texto });
+    document.body.append(t); t.select();
+    const ok = document.execCommand("copy");
+    t.remove();
+    if (!ok) { prompt("Copie o texto abaixo:", texto); return; }
+  }
+  toast(msg);
+}
+function desenharLista() {
+  $("lista").replaceChildren(...partida.cartelas.map((c, i) => {
+    const nome = criar("input", { value: c.nome, placeholder: "Nome do jogador", maxLength: 40, ariaLabel: "Nome do jogador da cartela " + (i + 1) });
+    nome.oninput = () => { c.nome = nome.value; salvar(); };
+    const zap = () => {
+      const msg = (c.nome.trim() ? "Oi, " + c.nome.trim() + "! " : "") +
+        "Sua cartela do bingo: " + linkDe(c.codigo) + "\nCódigo: " + c.codigo;
+      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener");
+    };
+    return criar("div", { className: "item" },
+      criar("div", null, criar("div", { className: "suave", textContent: "Cartela " + (i + 1) }),
+        criar("div", { className: "codigo", textContent: c.codigo })),
+      nome,
+      criar("div", { className: "linha" },
+        botao("Copiar código", () => copiar(c.codigo, "Código copiado")),
+        botao("Copiar link", () => copiar(linkDe(c.codigo), "Link copiado")),
+        botao("WhatsApp", zap, "zap")));
+  }));
+  $("btn-ir-sorteio").hidden = !partida.cartelas.length;
+  if (partida.cartelas.length) $("quantidade").value = partida.cartelas.length;
+}
+function trocarCartelas(qtd) {
+  const nomes = partida.cartelas.map(c => c.nome);
+  partida.cartelas = gerarLote(qtd).map((codigo, i) => ({ codigo, nome: nomes[i] || "" }));
+  salvar(); desenharLista();
+}
+$("form-gerar").onsubmit = e => {
+  e.preventDefault();
+  const qtd = Number($("quantidade").value);
+  const ok = Number.isInteger(qtd) && qtd >= 1 && qtd <= 100;
+  $("erro-quantidade").textContent = ok ? "" : "Informe um número de 1 a 100.";
+  $("erro-quantidade").hidden = ok;
+  if (!ok) return;
+  if (!partida.cartelas.length) return trocarCartelas(qtd);
+  confirmar("Gerar novas cartelas?", "Os códigos atuais deixam de valer. Você terá que enviar os novos.", "Gerar", () => trocarCartelas(qtd));
+};
+
+/* ===== Organizador: sorteio ===== */
+let relogio = null;
+$("painel").append(...[...LETRAS].flatMap((l, col) => [
+  criar("span", { className: "letra", textContent: l, style: "--cor:" + CORES[col] }),
+  ...Array.from({ length: 15 }, (_, i) => criar("span", { id: "n" + (col * 15 + i + 1), textContent: col * 15 + i + 1 }))
+]));
+
+const temVoz = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+if (temVoz) speechSynthesis.getVoices(); // começa a carregar a lista de vozes
+function falar(n) {
+  if (!temVoz || !partida.voz || !n) return;
+  try {
+    speechSynthesis.cancel();
+    const f = new SpeechSynthesisUtterance(letraDe(n) + ", " + n);
+    f.lang = "pt-BR";
+    const vozes = speechSynthesis.getVoices();
+    const voz = vozes.find(v => /^pt[-_]BR/i.test(v.lang)) || vozes.find(v => /^pt/i.test(v.lang));
+    if (voz) f.voice = voz;
+    f.rate = 0.9;
+    speechSynthesis.speak(f);
+  } catch (e) { /* segue sem som */ }
+}
+
+function desenharSorteio(animar) {
+  const lista = sorteadas();
+  const atual = lista[lista.length - 1];
+  $("contador").textContent = partida.n + " de 75 bolas";
+  $("bola-letra").textContent = atual ? letraDe(atual) : "";
+  $("bola-numero").textContent = atual || "?";
+  $("bola").style.setProperty("--cor", atual ? CORES[LETRAS.indexOf(letraDe(atual))] : "#8c6fd0");
+  if (animar) {
+    $("bola").classList.remove("pula");
+    void $("bola").offsetWidth;
+    $("bola").classList.add("pula");
+  }
+  $("ultimas").replaceChildren(...lista.slice(-6, -1).reverse().map(n =>
+    criar("div", { className: "mini", style: "--cor:" + CORES[LETRAS.indexOf(letraDe(n))] },
+      criar("small", { textContent: letraDe(n) }), criar("span", { textContent: n }))));
+  const saiu = new Set(lista);
+  for (let n = 1; n <= 75; n++) $("n" + n).className = n === atual ? "atual" : saiu.has(n) ? "saiu" : "";
+  $("btn-sortear").disabled = partida.n >= 75;
+  $("btn-auto").disabled = partida.n >= 75;
+  $("btn-repetir").disabled = !temVoz || !partida.n;
+  $("btn-voz").disabled = !temVoz;
+  $("btn-voz").textContent = !temVoz ? "🔇 Sem voz" : partida.voz ? "🔊 Voz ligada" : "🔇 Voz desligada";
+  $("btn-auto").textContent = relogio ? "⏸ Pausar" : "▶ Automático";
+  $("modo").value = partida.modo;
+  $("intervalo").value = partida.intervalo;
+  $("intervalo-texto").textContent = partida.intervalo + " s";
+}
+function sortear() {
+  if (partida.n >= 75) return;
+  partida.n++;
+  salvar();
+  if (relogio) agendar(); // reinicia a contagem, inclusive em sorteio manual
+  if (partida.n >= 75) pausar();
+  desenharSorteio(true);
+  falar(partida.ordem[partida.n - 1]);
+}
+function agendar() {
+  clearTimeout(relogio);
+  relogio = setTimeout(sortear, partida.intervalo * 1000);
+}
+function pausar() {
+  clearTimeout(relogio);
+  relogio = null;
+  $("btn-auto").textContent = "▶ Automático";
+}
+function automatico() {
+  if (relogio) pausar();
+  else if (partida.n < 75) { relogio = true; sortear(); }
+}
+$("btn-sortear").onclick = sortear;
+$("btn-auto").onclick = automatico;
+$("intervalo").oninput = e => {
+  partida.intervalo = Number(e.target.value); salvar();
+  $("intervalo-texto").textContent = partida.intervalo + " s";
+  if (relogio) agendar();
+};
+$("modo").onchange = e => { partida.modo = e.target.value; salvar(); e.target.blur(); };
+$("btn-voz").onclick = () => {
+  partida.voz = !partida.voz; salvar();
+  if (!partida.voz && temVoz) speechSynthesis.cancel();
+  desenharSorteio();
+};
+$("btn-repetir").onclick = () => {
+  if (!partida.voz) { partida.voz = true; salvar(); desenharSorteio(); }
+  falar(partida.ordem[partida.n - 1]);
+};
+if (!document.documentElement.requestFullscreen) $("btn-tela-cheia").hidden = true;
+$("btn-tela-cheia").onclick = () => {
+  const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  if (p) p.catch(() => toast("Não foi possível abrir em tela cheia."));
+};
+$("btn-cartelas").onclick = () => {
+  pausar();
+  confirmar("Abrir as cartelas?", "Os códigos vão aparecer na tela. Se a TV estiver ligada, todos vão ver.", "Abrir", () => { location.hash = "organizar"; });
+};
+$("btn-novo").onclick = () => {
+  pausar();
+  const zerar = trocar => {
+    partida.ordem = embaralhar(); partida.n = 0;
+    if (temVoz) speechSynthesis.cancel();
+    fecharJanela();
+    if (trocar) { trocarCartelas(partida.cartelas.length); location.hash = "organizar"; toast("Novos códigos gerados. Envie aos jogadores."); }
+    else { salvar(); desenharSorteio(); }
+  };
+  const nao = botao("Cancelar", fecharJanela);
+  abrirJanela(criar("h2", { textContent: "Começar um novo jogo?" }),
+    criar("p", { textContent: "O sorteio atual será zerado. Com cartelas novas, os códigos atuais deixam de valer (os nomes são mantidos)." }),
+    criar("div", { className: "linha" }, nao,
+      botao("Manter as cartelas", () => zerar(false), "principal"),
+      ...(partida.cartelas.length ? [botao("Trocar as cartelas", () => zerar(true), "perigo")] : [])));
+  nao.focus();
+};
+
+/* ===== Botão Bingo! ===== */
+$("btn-bingo").onclick = () => {
+  const rodava = !!relogio;
+  pausar();
+  const continuar = () => { fecharJanela(); if (rodava && partida.n < 75) automatico(); };
+  pedirCodigo(continuar);
+};
+function pedirCodigo(continuar) {
+  const campo = criar("input", { id: "codigo-conferir", className: "oculto", autocomplete: "off", spellcheck: false, maxLength: 20, ariaLabel: "Código do jogador" });
+  campo.setAttribute("autocapitalize", "characters");
+  const mostrar = criar("input", { type: "checkbox", style: "min-height:0" });
+  mostrar.onchange = () => campo.classList.toggle("oculto", !mostrar.checked);
+  const erro = criar("div", { className: "erro", hidden: true });
+  erro.setAttribute("role", "alert");
+  const form = criar("form", { noValidate: true },
+    criar("h2", { textContent: "Bingo! Qual é o código?" }), campo,
+    criar("p", null, criar("label", null, mostrar, " mostrar o código na tela")), erro,
+    criar("div", { className: "linha" }, botao("Voltar ao sorteio", continuar), criar("button", { className: "principal", textContent: "Conferir" })));
+  form.onsubmit = e => {
+    e.preventDefault();
+    const codigo = normalizar(campo.value);
+    const i = partida.cartelas.findIndex(c => c.codigo === codigo);
+    const msg = erroDoCodigo(codigo) || (i >= 0 ? "" :
+      partida.cartelas.length ? "Essa cartela não é deste jogo." : "Ainda não há cartelas neste jogo. Gere em \"Cartelas\".");
+    if (msg) { erro.textContent = msg; erro.hidden = false; campo.select(); return; }
+    mostrarResultado(i, continuar);
+  };
+  abrirJanela(form);
+  campo.focus();
+}
+function mostrarResultado(indice, continuar) {
+  const { codigo, nome } = partida.cartelas[indice];
+  const cartela = gerarCartela(codigo);
+  const r = conferir(cartela, sorteadas(), partida.modo);
+  const saiu = new Set(sorteadas());
+  const vence = new Set(r.completos.flatMap(o => o.casas));
+  const falta = new Set(r.valido ? [] : r.proximos[0].falta);
+  const grade = criar("div", { className: "cartela" });
+  desenharCartela(grade, cartela, (el, n, i) => {
+    if (n && saiu.has(n)) el.classList.add("saiu");
+    if (vence.has(i)) el.classList.add("vence");
+    if (falta.has(n)) el.classList.add("falta");
+  });
+  const quem = (nome.trim() || "Cartela " + (indice + 1));
+  let detalhe;
+  if (r.valido) detalhe = "Completou: " + r.completos.map(o => o.nome).join(", ") + ".";
+  else if (partida.modo === "cheia") detalhe = "Faltam " + falta.size + ": " + [...falta].sort((a, b) => a - b).map(nomeBola).join(", ") + ".";
+  else detalhe = "O mais perto: " + r.proximos.map(o => o.nome + " (falta " + o.falta.map(nomeBola).join(", ") + ")").join("; ") + ".";
+  const voltar = botao(r.valido ? "Fechar" : "Continuar sorteio", r.valido ? fecharJanela : continuar, "principal");
+  abrirJanela(
+    criar("div", { id: "resultado", className: "resultado " + (r.valido ? "valido" : "falso"), textContent: r.valido ? "🎉 BINGO VÁLIDO! 🎉" : "Ainda não é bingo" }),
+    criar("h2", { textContent: quem }), grade,
+    criar("p", { id: "detalhe", textContent: detalhe }),
+    criar("p", { className: "suave", textContent: "Verde = número já sorteado." + (r.valido ? " Borda amarela = sequência vencedora." : " Borda vermelha = falta sair.") }),
+    criar("div", { className: "linha" }, botao("Conferir outra", () => pedirCodigo(continuar)), voltar));
+  voltar.focus();
+  if (r.valido) confete();
+}
+function confete() {
+  for (let i = 0; i < 80; i++) {
+    const c = criar("i", { className: "confete" });
+    c.style.cssText = `left:${Math.random() * 100}vw;background:${CORES[i % 5]};animation-duration:${2 + Math.random() * 2}s;animation-delay:${Math.random()}s`;
+    document.body.append(c);
+    setTimeout(() => c.remove(), 5000);
+  }
+}
+
+/* ===== Barra de espaço ===== */
+const espacoSorteia = e => e.code === "Space" && !$("tela-sorteio").hidden && $("janela").hidden && e.target.tagName !== "SELECT";
+document.addEventListener("keydown", e => {
+  if (!espacoSorteia(e)) return;
+  e.preventDefault();
+  if (!e.repeat) sortear();
+});
+document.addEventListener("keyup", e => { if (espacoSorteia(e)) e.preventDefault(); });
+
+/* ===== Navegação pelo endereço (#...) ===== */
+function mostrar(id) {
+  document.querySelectorAll("main").forEach(m => { m.hidden = m.id !== id; });
+  window.scrollTo(0, 0);
+}
+function navegar() {
+  pausar();
+  fecharJanela();
+  let h = location.hash.slice(1);
+  try { h = decodeURIComponent(h); } catch (e) { /* usa como veio */ }
+  if (!h) return mostrar("tela-inicio");
+  if (h === "organizar") { desenharLista(); return mostrar("tela-organizar"); }
+  if (h === "sorteio") { desenharSorteio(); return mostrar("tela-sorteio"); }
+  if (h === "jogar") {
+    $("erro-codigo").hidden = true; $("campo-codigo").value = "";
+    mostrar("tela-jogar"); $("campo-codigo").focus(); return;
+  }
+  const codigo = normalizar(h);
+  const erro = erroDoCodigo(codigo);
+  if (erro) {
+    $("campo-codigo").value = h;
+    $("erro-codigo").textContent = erro; $("erro-codigo").hidden = false;
+    return mostrar("tela-jogar");
+  }
+  mostrarCartela(codigo);
+  mostrar("tela-cartela");
+}
+document.querySelectorAll("[data-ir]").forEach(b => { b.onclick = () => { location.hash = b.dataset.ir; }; });
+window.addEventListener("hashchange", navegar);
+$("aviso-local").hidden = location.protocol !== "file:";
+try { localStorage.setItem("bingo75.teste", "1"); localStorage.removeItem("bingo75.teste"); }
+catch (e) { podeSalvar = false; $("sem-armazenamento").hidden = false; }
+navegar();
+</script>
+</body>
+</html>
