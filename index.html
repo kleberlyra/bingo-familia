@@ -57,7 +57,9 @@ th,td{padding:8px 6px;text-align:left;border-bottom:1px solid #ffffff22;vertical
 th{color:var(--suave)}
 td.codigo{font:900 1.3rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;color:var(--ouro);white-space:nowrap}
 .envio{display:flex;flex-wrap:wrap;gap:6px}
+.envio input{flex:1 1 100%;min-width:0;width:100%}
 .envio button{flex:1 1 110px;white-space:nowrap;padding:8px 10px}
+.envio .erro{flex-basis:100%;margin:0}
 .zap{background:#1f9d55}
 
 /* sorteio */
@@ -439,18 +441,55 @@ async function copiar(texto, msg) {
   }
   toast(msg);
 }
-function enviarZap(codigo) {
-  const msg = "Bingo, jogo " + nomeJogo(partida.jogo) + ". Sua cartela (código " + codigo + "). Toque para abrir: " + linkDe(codigo);
-  window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener");
+// A mesma mensagem é copiada e enviada pelo WhatsApp.
+function mensagemDe(codigo) {
+  return "Bingo, jogo " + nomeJogo(partida.jogo) + ". Sua cartela (código " + codigo + "). Toque para abrir: " + linkDe(codigo);
+}
+// Devolve { numero } (só dígitos, com DDI) ou { erro }.
+const DDDS = "11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49 51 53 54 55 61 62 63 64 65 66 67 68 69 71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99".split(" ");
+function validarTelefone(texto) {
+  const t = String(texto).trim();
+  const exemplo = " Exemplo: +5592912345678.";
+  if (!t || t === "+55") return { erro: "Informe o telefone." + exemplo };
+  if (!t.startsWith("+")) return { erro: "Comece com + e o código do país." + exemplo };
+  const d = t.slice(1).replace(/[\s().-]/g, "");
+  if (!/^\d+$/.test(d)) return { erro: "Use só números depois do +." };
+  if (d.startsWith("55")) {
+    if (d.length !== 13) return { erro: "No Brasil são 55, o DDD e 9 dígitos." + exemplo };
+    if (!DDDS.includes(d.slice(2, 4))) return { erro: "O DDD " + d.slice(2, 4) + " não existe." };
+    if (d[4] !== "9") return { erro: "O celular começa com 9 depois do DDD." };
+    if (/^(\d)\1{7}$/.test(d.slice(5))) return { erro: "Esse número não parece real." };
+  } else if (d[0] === "0" || d.length < 8 || d.length > 15) {
+    return { erro: "Número internacional inválido (de 8 a 15 dígitos depois do +)." };
+  }
+  return { numero: d };
+}
+// No computador vai direto ao WhatsApp Web; no celular, ao aplicativo.
+function enderecoZap(numero, texto) {
+  const celular = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  return (celular ? "https://wa.me/" + numero + "?" : "https://web.whatsapp.com/send?phone=" + numero + "&") +
+    "text=" + encodeURIComponent(texto);
+}
+function linhaDaCartela(c, i) {
+  const tel = criar("input", { type: "tel", value: c.telefone || "+55", placeholder: "+5592912345678", maxLength: 24, autocomplete: "off", ariaLabel: "Telefone da cartela " + (i + 1) });
+  const erro = criar("div", { className: "erro", hidden: true });
+  erro.setAttribute("role", "alert");
+  tel.oninput = () => { c.telefone = tel.value; erro.hidden = true; salvar(); };
+  const enviar = criar("button", { className: "zap", textContent: "WhatsApp" });
+  const form = criar("form", { className: "envio", noValidate: true }, tel, enviar,
+    botao("Copiar link", () => copiar(mensagemDe(c.codigo), "Mensagem com o link da cartela " + (i + 1) + " copiada"), "principal"), erro);
+  form.onsubmit = e => {
+    e.preventDefault();
+    const r = validarTelefone(tel.value);
+    erro.textContent = r.erro || ""; erro.hidden = !r.erro;
+    if (!r.erro) window.open(enderecoZap(r.numero, mensagemDe(c.codigo)), "_blank", "noopener");
+  };
+  return criar("tr", null, criar("td", { textContent: i + 1 }),
+    criar("td", { className: "codigo", textContent: c.codigo }), criar("td", null, form));
 }
 function desenharLista() {
   $("organizar-jogo").textContent = "Jogo " + nomeJogo(partida.jogo);
-  const linhas = partida.cartelas.map((c, i) => criar("tr", null,
-    criar("td", { textContent: i + 1 }),
-    criar("td", { className: "codigo", textContent: c.codigo }),
-    criar("td", null, criar("div", { className: "envio" },
-      botao("Copiar link", () => copiar(linkDe(c.codigo), "Link da cartela " + (i + 1) + " copiado"), "principal"),
-      botao("WhatsApp", () => enviarZap(c.codigo), "zap")))));
+  const linhas = partida.cartelas.map(linhaDaCartela);
   $("lista").replaceChildren(...(linhas.length ? [criar("table", null,
     criar("thead", null, criar("tr", null, ...["#", "Código", "Enviar"].map(t => criar("th", { textContent: t })))),
     criar("tbody", null, ...linhas))] : []));
@@ -462,7 +501,8 @@ function trocarCartelas(qtd) {
     partida.jogo = (partida.jogo + 1 + aleatorio(JOGOS.length - 1)) % JOGOS.length;
     partida.ordem = embaralhar(); partida.n = 0;
   }
-  partida.cartelas = gerarLote(qtd, partida.jogo).map(codigo => ({ codigo }));
+  const telefones = partida.cartelas.map(c => c.telefone);
+  partida.cartelas = gerarLote(qtd, partida.jogo).map((codigo, i) => ({ codigo, telefone: telefones[i] || "" }));
   salvar(); desenharLista(); pintarFundo(partida.jogo);
 }
 $("form-gerar").onsubmit = e => {
