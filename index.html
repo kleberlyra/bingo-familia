@@ -55,7 +55,9 @@ input,select{border-radius:10px;border:2px solid #8c6fd0;background:#fff;color:v
 table{width:100%;border-collapse:collapse;background:var(--painel);border-radius:14px;overflow:hidden}
 th,td{padding:8px 6px;text-align:left;border-bottom:1px solid #ffffff22;vertical-align:middle}
 th{color:var(--suave)}
-td.codigo{font:900 1.3rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;color:var(--ouro);white-space:nowrap}
+.codigo{font:900 1.3rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;color:var(--ouro);white-space:nowrap}
+tr.enviada{background:#35d07f26;box-shadow:inset 5px 0 0 var(--verde)}
+.selo{display:inline-block;background:var(--verde);color:var(--tinta);border-radius:99px;padding:1px 8px;font-size:.8rem;font-weight:800;white-space:nowrap}
 .envio{display:flex;flex-wrap:wrap;gap:6px}
 .envio input{flex:1 1 100%;min-width:0;width:100%}
 .envio button{flex:1 1 110px;white-space:nowrap;padding:8px 10px}
@@ -163,6 +165,7 @@ td.codigo{font:900 1.3rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.
     <div id="erro-quantidade" class="erro" role="alert" hidden></div>
   </form>
   <p class="centro"><button id="btn-ir-sorteio" class="principal" data-ir="sorteio" style="font-size:1.3rem">Ir para o sorteio →</button></p>
+  <p id="enviadas" class="centro" aria-live="polite"></p>
   <div id="lista"></div>
 </main>
 
@@ -623,15 +626,26 @@ function linhaDaCartela(c, i) {
   tel.oninput = () => { c.telefone = tel.value; erro.hidden = true; salvar(); };
   const enviar = criar("button", { className: "zap", textContent: "WhatsApp" });
   const form = criar("form", { className: "envio", noValidate: true }, tel, enviar,
-    botao("Copiar link", () => copiar(mensagemDe(c.codigo), "Mensagem com o link da cartela " + (i + 1) + " copiada"), "principal"), erro);
+    botao("Copiar link", () => { copiar(mensagemDe(c.codigo), "Mensagem com o link da cartela " + (i + 1) + " copiada"); marcarEnviada(); }, "principal"), erro);
   form.onsubmit = e => {
     e.preventDefault();
     const r = validarTelefone(tel.value);
     erro.textContent = r.erro || ""; erro.hidden = !r.erro;
-    if (!r.erro) window.open(enderecoZap(r.numero, mensagemDe(c.codigo)), "_blank", "noopener");
+    if (r.erro) return;
+    window.open(enderecoZap(r.numero, mensagemDe(c.codigo)), "_blank", "noopener");
+    marcarEnviada();
   };
-  return criar("tr", null, criar("td", { textContent: i + 1 }),
-    criar("td", { className: "codigo", textContent: c.codigo }), criar("td", null, form));
+  const selo = criar("div", { className: "selo", textContent: "✓ Enviada" });
+  const linha = criar("tr", null, criar("td", { textContent: i + 1 }),
+    criar("td", null, criar("div", { className: "codigo", textContent: c.codigo }), selo), criar("td", null, form));
+  const pintar = () => { selo.hidden = !c.enviada; linha.classList.toggle("enviada", !!c.enviada); contarEnviadas(); };
+  function marcarEnviada() { c.enviada = true; salvar(); pintar(); } // continua podendo reenviar
+  pintar();
+  return linha;
+}
+function contarEnviadas() {
+  const total = partida.cartelas.length;
+  $("enviadas").textContent = total ? partida.cartelas.filter(c => c.enviada).length + " de " + total + " cartelas enviadas" : "";
 }
 function desenharLista() {
   $("organizar-jogo").textContent = "Jogo " + nomeJogo(partida.jogo);
@@ -639,6 +653,7 @@ function desenharLista() {
   $("lista").replaceChildren(...(linhas.length ? [criar("table", null,
     criar("thead", null, criar("tr", null, ...["#", "Código", "Enviar"].map(t => criar("th", { textContent: t })))),
     criar("tbody", null, ...linhas))] : []));
+  contarEnviadas();
   $("btn-ir-sorteio").hidden = !partida.cartelas.length;
   if (partida.cartelas.length) $("quantidade").value = partida.cartelas.length;
 }
