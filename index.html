@@ -117,7 +117,7 @@ input,select{border-radius:10px;border:2px solid #8c6fd0;background:#fff;color:v
   <button data-ir="">← Início</button>
   <h1>Minha cartela</h1>
   <form id="form-codigo" class="cartao" novalidate>
-    <label for="campo-codigo">Digite o código da sua cartela (6 caracteres):</label>
+    <label for="campo-codigo">Digite o código da sua cartela (3 letras e 2 números):</label>
     <input id="campo-codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20">
     <div id="erro-codigo" class="erro" role="alert" hidden></div>
     <p class="centro"><button class="principal">Ver cartela</button></p>
@@ -193,7 +193,9 @@ input,select{border-radius:10px;border:2px solid #8c6fd0;background:#fff;color:v
 /* ===== Códigos e cartelas =====
    ATENÇÃO: não altere o alfabeto, o hash, o PRNG nem gerarCartela depois de
    distribuir códigos, senão o mesmo código passa a mostrar outra cartela. */
-const ALFABETO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // 31 símbolos, sem 0 O 1 I L
+// Código: 3 letras + 2 números, sem 0 O 1 I L. A 3ª letra é a verificadora.
+const CONSOANTES_E_VOGAIS = "ABCDEFGHJKMNPQRSTUVWXYZ"; // 23 letras
+const DIGITOS = "23456789";
 const LETRAS = "BINGO";
 const CORES = ["#59b8ff", "#ff7aa8", "#ffffff", "#5fe39a", "#ffd23f"];
 
@@ -205,28 +207,23 @@ function aleatorio(n) {
   return v[0] % n;
 }
 
-// Soma ponderada módulo 31 (primo): pega 1 caractere errado e 2 trocados de lugar.
-function soma(texto) {
-  let s = 0;
-  for (let i = 0; i < texto.length; i++) s += (i + 1) * ALFABETO.indexOf(texto[i]);
-  return s % 31;
-}
-function verificador(base) {
-  for (const c of ALFABETO) if (soma(base + c) === 0) return c;
+// Soma ponderada módulo 23 (primo): pega 1 caractere errado e 2 trocados de lugar.
+function soma(codigo) {
+  return [...codigo].reduce((s, c, i) => s + (i + 1) * (i < 3 ? CONSOANTES_E_VOGAIS : DIGITOS).indexOf(c), 0) % 23;
 }
 function novoCodigo() {
-  let base = "";
-  for (let i = 0; i < 5; i++) base += ALFABETO[aleatorio(31)];
-  return base + verificador(base);
+  const letra = () => CONSOANTES_E_VOGAIS[aleatorio(23)];
+  const digito = () => DIGITOS[aleatorio(8)];
+  const inicio = letra() + letra(), fim = digito() + digito();
+  for (const c of CONSOANTES_E_VOGAIS) if (soma(inicio + c + fim) === 0) return inicio + c + fim;
 }
 const normalizar = t => String(t).toUpperCase().replace(/[\s-]/g, "");
 
 function erroDoCodigo(codigo) {
   if (!codigo) return "Digite o código da cartela.";
   if (/[0O1IL]/.test(codigo)) return "Os códigos não usam 0, O, 1, I nem L. Confira o que foi digitado.";
-  if ([...codigo].some(c => !ALFABETO.includes(c))) return "O código só tem letras e números.";
-  if (codigo.length !== 6) return "O código tem 6 caracteres. Você digitou " + codigo.length + ".";
-  if (soma(codigo) !== 0) return "Código inválido. Algum caractere está errado; confira e tente de novo.";
+  if (!/^[A-Z]{3}[2-9]{2}$/.test(codigo)) return "O código tem 3 letras e depois 2 números, como ABC23.";
+  if (soma(codigo) !== 0) return "Código inválido. Alguma letra ou número está errado; confira e tente de novo.";
   return "";
 }
 
