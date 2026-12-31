@@ -444,7 +444,7 @@ function desenharLista() {
       erro.textContent = r.erro || ""; erro.hidden = !r.erro;
       if (r.erro) return;
       tel.value = c.telefone = r.numero; salvar();
-      const msg = "Sua cartela do bingo: " + linkDe(c.codigo) + " Codigo: " + c.codigo;
+      const msg = "Sua cartela do bingo (codigo " + c.codigo + "). Toque para abrir: " + linkDe(c.codigo);
       copiarTexto(msg);
       toast("Se o SMS não abrir, a mensagem já foi copiada.");
       abrirSms("sms:" + r.numero + "?&body=" + encodeURIComponent(msg));
