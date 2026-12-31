@@ -49,12 +49,14 @@ input,select{border-radius:10px;border:2px solid #8c6fd0;background:#fff;color:v
 .cartela .casa.falta{background:#fff;box-shadow:inset 0 0 0 5px var(--vermelho)}
 
 /* lista de cartelas */
-.item{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;background:var(--painel);border-radius:14px;padding:12px;margin:10px 0}
-.item .codigo{font:900 1.5rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;color:var(--ouro)}
-.item input{width:100%}
-.item .linha{grid-column:1/-1}
-.item .linha button{flex:1;min-width:110px;font-size:.95rem;padding:8px}
-.zap{background:#1f9d55}
+table{width:100%;border-collapse:collapse;background:var(--painel);border-radius:14px;overflow:hidden}
+th,td{padding:8px 6px;text-align:left;border-bottom:1px solid #ffffff22;vertical-align:middle}
+th{color:var(--suave)}
+td.codigo{font:900 1.3rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;color:var(--ouro);white-space:nowrap}
+.envio{display:flex;flex-wrap:wrap;gap:6px}
+.envio input{flex:1 1 150px;min-width:0;width:100%}
+.envio button{white-space:nowrap}
+.envio .erro{flex-basis:100%;margin:0}
 
 /* sorteio */
 #tela-sorteio{max-width:1600px;padding:1.2vh 2vw;display:flex;flex-direction:column;gap:1.4vh;min-height:100vh;min-height:100dvh}
@@ -257,12 +259,13 @@ function gerarCartela(codigo) {
   }
   return cartela;
 }
-function gerarLote(qtd) {
+function gerarLote(qtd, anteriores = []) { // não reaproveita códigos do lote anterior
+  const usados = new Set(anteriores);
   const codigos = new Set(), cartelas = new Set();
   while (codigos.size < qtd) {
     const c = novoCodigo();
     const desenho = gerarCartela(c).join(",");
-    if (codigos.has(c) || cartelas.has(desenho)) continue;
+    if (usados.has(c) || codigos.has(c) || cartelas.has(desenho)) continue;
     codigos.add(c); cartelas.add(desenho);
   }
   return [...codigos];
@@ -404,41 +407,60 @@ function linkDe(codigo) {
   if (base.endsWith("/")) base += "index.html";
   return base + "#" + codigo;
 }
-async function copiar(texto, msg) {
-  try { await navigator.clipboard.writeText(texto); }
-  catch (e) {
-    const t = criar("textarea", { value: texto });
-    document.body.append(t); t.select();
-    const ok = document.execCommand("copy");
-    t.remove();
-    if (!ok) { prompt("Copie o texto abaixo:", texto); return; }
+// Devolve { numero } no formato +DDIDDDNumero ou { erro }.
+const DDDS = "11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49 51 53 54 55 61 62 63 64 65 66 67 68 69 71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99".split(" ");
+function validarTelefone(texto) {
+  const t = String(texto).trim();
+  const exemplo = " Exemplo: +5511912345678.";
+  if (!t) return { erro: "Informe o telefone." + exemplo };
+  if (!t.startsWith("+")) return { erro: "Comece com + e o código do país." + exemplo };
+  const d = t.slice(1).replace(/[\s().-]/g, "");
+  if (!/^\d+$/.test(d)) return { erro: "Use só números depois do +." };
+  if (d.startsWith("55")) {
+    if (d.length !== 13) return { erro: "No Brasil são 55, o DDD e 9 dígitos." + exemplo };
+    if (!DDDS.includes(d.slice(2, 4))) return { erro: "O DDD " + d.slice(2, 4) + " não existe." };
+    if (d[4] !== "9") return { erro: "SMS precisa de um celular: o número começa com 9." };
+    if (/^(\d)\1{7}$/.test(d.slice(5))) return { erro: "Esse número não parece real." };
+  } else if (d[0] === "0" || d.length < 8 || d.length > 15) {
+    return { erro: "Número internacional inválido (de 8 a 15 dígitos depois do +)." };
   }
-  toast(msg);
+  return { numero: "+" + d };
 }
+function copiarTexto(texto) { // melhor esforço, para quando o aparelho não abre o SMS
+  try { navigator.clipboard.writeText(texto).catch(() => {}); } catch (e) { /* sem área de transferência */ }
+}
+function abrirSms(url) { location.href = url; }
 function desenharLista() {
-  $("lista").replaceChildren(...partida.cartelas.map((c, i) => {
-    const nome = criar("input", { value: c.nome, placeholder: "Nome do jogador", maxLength: 40, ariaLabel: "Nome do jogador da cartela " + (i + 1) });
-    nome.oninput = () => { c.nome = nome.value; salvar(); };
-    const zap = () => {
-      const msg = (c.nome.trim() ? "Oi, " + c.nome.trim() + "! " : "") +
-        "Sua cartela do bingo: " + linkDe(c.codigo) + "\nCódigo: " + c.codigo;
-      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener");
+  const linhas = partida.cartelas.map((c, i) => {
+    const tel = criar("input", { type: "tel", value: c.telefone || "", placeholder: "+5511912345678", maxLength: 24, autocomplete: "off", ariaLabel: "Telefone da cartela " + (i + 1) });
+    const erro = criar("div", { className: "erro", hidden: true });
+    erro.setAttribute("role", "alert");
+    tel.oninput = () => { c.telefone = tel.value; erro.hidden = true; salvar(); };
+    const form = criar("form", { className: "envio", noValidate: true }, tel,
+      criar("button", { className: "principal", textContent: "Enviar SMS" }), erro);
+    form.onsubmit = e => {
+      e.preventDefault();
+      const r = validarTelefone(tel.value);
+      erro.textContent = r.erro || ""; erro.hidden = !r.erro;
+      if (r.erro) return;
+      tel.value = c.telefone = r.numero; salvar();
+      const msg = "Sua cartela do bingo: " + linkDe(c.codigo) + " Codigo: " + c.codigo;
+      copiarTexto(msg);
+      toast("Se o SMS não abrir, a mensagem já foi copiada.");
+      abrirSms("sms:" + r.numero + "?&body=" + encodeURIComponent(msg));
     };
-    return criar("div", { className: "item" },
-      criar("div", null, criar("div", { className: "suave", textContent: "Cartela " + (i + 1) }),
-        criar("div", { className: "codigo", textContent: c.codigo })),
-      nome,
-      criar("div", { className: "linha" },
-        botao("Copiar código", () => copiar(c.codigo, "Código copiado")),
-        botao("Copiar link", () => copiar(linkDe(c.codigo), "Link copiado")),
-        botao("WhatsApp", zap, "zap")));
-  }));
+    return criar("tr", null, criar("td", { textContent: i + 1 }),
+      criar("td", { className: "codigo", textContent: c.codigo }), criar("td", null, form));
+  });
+  $("lista").replaceChildren(...(linhas.length ? [criar("table", null,
+    criar("thead", null, criar("tr", null, ...["#", "Código", "Enviar por SMS"].map(t => criar("th", { textContent: t })))),
+    criar("tbody", null, ...linhas))] : []));
   $("btn-ir-sorteio").hidden = !partida.cartelas.length;
   if (partida.cartelas.length) $("quantidade").value = partida.cartelas.length;
 }
 function trocarCartelas(qtd) {
-  const nomes = partida.cartelas.map(c => c.nome);
-  partida.cartelas = gerarLote(qtd).map((codigo, i) => ({ codigo, nome: nomes[i] || "" }));
+  const telefones = partida.cartelas.map(c => c.telefone);
+  partida.cartelas = gerarLote(qtd, partida.cartelas.map(c => c.codigo)).map((codigo, i) => ({ codigo, telefone: telefones[i] || "" }));
   salvar(); desenharLista();
 }
 $("form-gerar").onsubmit = e => {
@@ -561,7 +583,7 @@ $("btn-novo").onclick = () => {
   };
   const nao = botao("Cancelar", fecharJanela);
   abrirJanela(criar("h2", { textContent: "Começar um novo jogo?" }),
-    criar("p", { textContent: "O sorteio atual será zerado. Com cartelas novas, os códigos atuais deixam de valer (os nomes são mantidos)." }),
+    criar("p", { textContent: "O sorteio atual será zerado. Com cartelas novas, os códigos atuais deixam de valer (os telefones são mantidos)." }),
     criar("div", { className: "linha" }, nao,
       botao("Manter as cartelas", () => zerar(false), "principal"),
       ...(partida.cartelas.length ? [botao("Trocar as cartelas", () => zerar(true), "perigo")] : [])));
@@ -599,7 +621,7 @@ function pedirCodigo(continuar) {
   campo.focus();
 }
 function mostrarResultado(indice, continuar) {
-  const { codigo, nome } = partida.cartelas[indice];
+  const { codigo } = partida.cartelas[indice];
   const cartela = gerarCartela(codigo);
   const r = conferir(cartela, sorteadas(), partida.modo);
   const saiu = new Set(sorteadas());
@@ -611,7 +633,7 @@ function mostrarResultado(indice, continuar) {
     if (vence.has(i)) el.classList.add("vence");
     if (falta.has(n)) el.classList.add("falta");
   });
-  const quem = (nome.trim() || "Cartela " + (indice + 1));
+  const quem = "Cartela " + (indice + 1);
   let detalhe;
   if (r.valido) detalhe = "Completou: " + r.completos.map(o => o.nome).join(", ") + ".";
   else if (partida.modo === "cheia") detalhe = "Faltam " + falta.size + ": " + [...falta].sort((a, b) => a - b).map(nomeBola).join(", ") + ".";
