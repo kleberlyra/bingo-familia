@@ -54,9 +54,8 @@ th,td{padding:8px 6px;text-align:left;border-bottom:1px solid #ffffff22;vertical
 th{color:var(--suave)}
 td.codigo{font:900 1.3rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;color:var(--ouro);white-space:nowrap}
 .envio{display:flex;flex-wrap:wrap;gap:6px}
-.envio input{flex:1 1 150px;min-width:0;width:100%}
-.envio button{white-space:nowrap}
-.envio .erro{flex-basis:100%;margin:0}
+.envio button{flex:1 1 110px;white-space:nowrap;padding:8px 10px}
+.zap{background:#1f9d55}
 
 /* sorteio */
 #tela-sorteio{max-width:1600px;padding:1.2vh 2vw;display:flex;flex-direction:column;gap:1.4vh;min-height:100vh;min-height:100dvh}
@@ -407,60 +406,36 @@ function linkDe(codigo) {
   if (base.endsWith("/")) base += "index.html";
   return base + "#" + codigo;
 }
-// Devolve { numero } no formato +DDIDDDNumero ou { erro }.
-const DDDS = "11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49 51 53 54 55 61 62 63 64 65 66 67 68 69 71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99".split(" ");
-function validarTelefone(texto) {
-  const t = String(texto).trim();
-  const exemplo = " Exemplo: +5511912345678.";
-  if (!t) return { erro: "Informe o telefone." + exemplo };
-  if (!t.startsWith("+")) return { erro: "Comece com + e o código do país." + exemplo };
-  const d = t.slice(1).replace(/[\s().-]/g, "");
-  if (!/^\d+$/.test(d)) return { erro: "Use só números depois do +." };
-  if (d.startsWith("55")) {
-    if (d.length !== 13) return { erro: "No Brasil são 55, o DDD e 9 dígitos." + exemplo };
-    if (!DDDS.includes(d.slice(2, 4))) return { erro: "O DDD " + d.slice(2, 4) + " não existe." };
-    if (d[4] !== "9") return { erro: "SMS precisa de um celular: o número começa com 9." };
-    if (/^(\d)\1{7}$/.test(d.slice(5))) return { erro: "Esse número não parece real." };
-  } else if (d[0] === "0" || d.length < 8 || d.length > 15) {
-    return { erro: "Número internacional inválido (de 8 a 15 dígitos depois do +)." };
+async function copiar(texto, msg) {
+  try { await navigator.clipboard.writeText(texto); }
+  catch (e) {
+    const t = criar("textarea", { value: texto });
+    document.body.append(t); t.select();
+    const ok = document.execCommand("copy");
+    t.remove();
+    if (!ok) { prompt("Copie o texto abaixo:", texto); return; }
   }
-  return { numero: "+" + d };
+  toast(msg);
 }
-function copiarTexto(texto) { // melhor esforço, para quando o aparelho não abre o SMS
-  try { navigator.clipboard.writeText(texto).catch(() => {}); } catch (e) { /* sem área de transferência */ }
+function enviarZap(codigo) {
+  const msg = "Sua cartela do bingo (código " + codigo + "). Toque para abrir: " + linkDe(codigo);
+  window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener");
 }
-function abrirSms(url) { location.href = url; }
 function desenharLista() {
-  const linhas = partida.cartelas.map((c, i) => {
-    const tel = criar("input", { type: "tel", value: c.telefone || "", placeholder: "+5511912345678", maxLength: 24, autocomplete: "off", ariaLabel: "Telefone da cartela " + (i + 1) });
-    const erro = criar("div", { className: "erro", hidden: true });
-    erro.setAttribute("role", "alert");
-    tel.oninput = () => { c.telefone = tel.value; erro.hidden = true; salvar(); };
-    const form = criar("form", { className: "envio", noValidate: true }, tel,
-      criar("button", { className: "principal", textContent: "Enviar SMS" }), erro);
-    form.onsubmit = e => {
-      e.preventDefault();
-      const r = validarTelefone(tel.value);
-      erro.textContent = r.erro || ""; erro.hidden = !r.erro;
-      if (r.erro) return;
-      tel.value = c.telefone = r.numero; salvar();
-      const msg = "Sua cartela do bingo (codigo " + c.codigo + "). Toque para abrir: " + linkDe(c.codigo);
-      copiarTexto(msg);
-      toast("Se o SMS não abrir, a mensagem já foi copiada.");
-      abrirSms("sms:" + r.numero + "?&body=" + encodeURIComponent(msg));
-    };
-    return criar("tr", null, criar("td", { textContent: i + 1 }),
-      criar("td", { className: "codigo", textContent: c.codigo }), criar("td", null, form));
-  });
+  const linhas = partida.cartelas.map((c, i) => criar("tr", null,
+    criar("td", { textContent: i + 1 }),
+    criar("td", { className: "codigo", textContent: c.codigo }),
+    criar("td", null, criar("div", { className: "envio" },
+      botao("Copiar link", () => copiar(linkDe(c.codigo), "Link da cartela " + (i + 1) + " copiado"), "principal"),
+      botao("WhatsApp", () => enviarZap(c.codigo), "zap")))));
   $("lista").replaceChildren(...(linhas.length ? [criar("table", null,
-    criar("thead", null, criar("tr", null, ...["#", "Código", "Enviar por SMS"].map(t => criar("th", { textContent: t })))),
+    criar("thead", null, criar("tr", null, ...["#", "Código", "Enviar"].map(t => criar("th", { textContent: t })))),
     criar("tbody", null, ...linhas))] : []));
   $("btn-ir-sorteio").hidden = !partida.cartelas.length;
   if (partida.cartelas.length) $("quantidade").value = partida.cartelas.length;
 }
 function trocarCartelas(qtd) {
-  const telefones = partida.cartelas.map(c => c.telefone);
-  partida.cartelas = gerarLote(qtd, partida.cartelas.map(c => c.codigo)).map((codigo, i) => ({ codigo, telefone: telefones[i] || "" }));
+  partida.cartelas = gerarLote(qtd, partida.cartelas.map(c => c.codigo)).map(codigo => ({ codigo }));
   salvar(); desenharLista();
 }
 $("form-gerar").onsubmit = e => {
@@ -583,7 +558,7 @@ $("btn-novo").onclick = () => {
   };
   const nao = botao("Cancelar", fecharJanela);
   abrirJanela(criar("h2", { textContent: "Começar um novo jogo?" }),
-    criar("p", { textContent: "O sorteio atual será zerado. Com cartelas novas, os códigos atuais deixam de valer (os telefones são mantidos)." }),
+    criar("p", { textContent: "O sorteio atual será zerado. Com cartelas novas, os códigos atuais deixam de valer." }),
     criar("div", { className: "linha" }, nao,
       botao("Manter as cartelas", () => zerar(false), "principal"),
       ...(partida.cartelas.length ? [botao("Trocar as cartelas", () => zerar(true), "perigo")] : [])));
